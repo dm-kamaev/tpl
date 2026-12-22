@@ -1,0 +1,5 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "@ignis-web/tpl",
+  "description": "Dependency-free JavaScript template helpers for building html strings in runtime: if/else_if/else and switch/case/default conditionals (static values or callbacks), forEach/each for arrays and objects, tpl.func for inline logic and class() for conditional css class attributes. Works in Node.js and browsers with no build step."
+}

@@ -26,6 +26,14 @@ describe('tpl.js', function () {
       str === '<p>20</p><p>24</p><p>48</p>',
       'incorrect string => ' + str
     );
+
+    var with_nulls = tpl.each({ a: 1, b: null, c: undefined, d: 0 }, function (key, value) {
+      return key + '=' + value;
+    });
+    assert.ok(
+      with_nulls === 'a=1b=nullc=undefinedd=0',
+      'each must pass null/undefined values to handler, got => ' + with_nulls
+    );
   });
 
   // it('tpl.style', function () {
@@ -205,12 +213,24 @@ describe('tpl.js', function () {
 
     assert.ok(
       func_if_elseif_else_static_2('else if') === 'else if',
-      'incorrect tpl.ifh'
+      'incorrect tpl.if'
     );
 
     assert.ok(
       func_if_elseif_else_static_2() === 'else',
       'incorrect tpl.if'
+    );
+  });
+
+
+  it('tpl.if: elseIf alias', function () {
+    assert.ok(
+      tpl.if(false, 'a').elseIf(true, 'b').else('c') + '' === 'b',
+      'elseIf must behave as else_if'
+    );
+    assert.ok(
+      tpl.if(false, 'a').elseIf(() => true, () => 'b').else(() => 'c') + '' === 'b',
+      'elseIf must accept condition and cb functions'
     );
   });
 
@@ -222,9 +242,106 @@ describe('tpl.js', function () {
     );
 
     assert.ok(
-      tpl.class({ test: true, abc: false }) === 'class=test',
-      'incorrect tpl.class'
+      tpl.class({ test: true, abc: false }) === 'class="test"',
+      'single class must be quoted'
     );
+
+    assert.ok(
+      tpl.class({ 'a" onclick="x': true, b: true }) === 'class="a\x26quot; onclick=\x26quot;x b"',
+      'quotes in class names must be escaped'
+    );
+
+    assert.ok(
+      tpl.class({}) === '',
+      'no classes => empty string'
+    );
+  });
+
+  it('tpl.if: re-evaluates condition on every render', function () {
+    var flag = true;
+    var el = tpl.if(() => flag, () => 'yes').else(() => 'no');
+    assert.ok(el + '' === 'yes', 'first render');
+    flag = false;
+    assert.ok(el + '' === 'no', 'second render must not use cached condition');
+  });
+
+  it('tpl.if: undefined result renders empty', function () {
+    assert.ok(
+      tpl.if(true, () => undefined) + '' === '',
+      'if_cb returning undefined'
+    );
+    assert.ok(
+      tpl.each({ a: 1 }, () => undefined) === '',
+      'each handler returning undefined'
+    );
+    assert.ok(
+      tpl.if(false, 'a').else(() => undefined) + '' === '',
+      'else cb returning undefined'
+    );
+  });
+
+  it('tpl.if: else_if accepts static non-string value', function () {
+    assert.ok(
+      tpl.if(false, 'a').else_if(true, 1).else('e') + '' === '1',
+      'static number cb'
+    );
+    assert.ok(
+      tpl.if(false, 'a').else_if(true, false).else('e') + '' === 'false',
+      'static false cb must not fall through to else'
+    );
+  });
+
+  it('tpl.forEach: keeps falsy results, skips nullish elements', function () {
+    var str = tpl.forEach([0, false, null, undefined, NaN], function (el) {
+      return String(el);
+    });
+    assert.ok(
+      str === '0falseNaN',
+      'null/undefined must be skipped, got => ' + str
+    );
+    var zero = tpl.forEach([1], function () {
+      return 0;
+    });
+    assert.ok(zero === '0', 'handler result 0 must be kept, got ' + zero);
+  });
+
+  it('tpl.switch: keeps falsy result', function () {
+    assert.ok(
+      tpl.switch(1).case(1, () => 0).get() === 0,
+      'get() must keep 0'
+    );
+    assert.ok(
+      tpl.switch(1).case(1, () => 0) + '' === '0',
+      'render must keep 0'
+    );
+  });
+
+  it('tpl.switch: predicate condition, NaN and list with NaN', function () {
+    assert.ok(
+      tpl.switch(5).case(() => true, 'hit').default('miss') + '' === 'hit',
+      'predicate condition'
+    );
+    assert.ok(
+      tpl.switch(5).case((v) => v > 3, 'hit').default('miss') + '' === 'hit',
+      'predicate condition receives value'
+    );
+    assert.ok(
+      tpl.switch(NaN).case(NaN, 'hit').default('miss') + '' === 'hit',
+      'NaN must match NaN'
+    );
+    assert.ok(
+      tpl.switch(NaN).case([NaN], 'hit').default('miss') + '' === 'hit',
+      'NaN must match NaN in list'
+    );
+    assert.ok(
+      tpl.switch(5).case(() => false, 'hit').default('miss') + '' === 'miss',
+      'predicate returning false'
+    );
+  });
+
+  it('tpl.func: keeps falsy result', function () {
+    assert.ok(tpl.func(() => 0) === 0, 'result 0 must be kept');
+    assert.ok(tpl.func(() => undefined) === '', 'undefined => empty string');
   });
 
 });

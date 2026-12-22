@@ -19,9 +19,10 @@ tpl.forEach = tpl.foreach = function (array, handler, params) {
   var res = '';
   for (var i = 0, l = array.length; i < l; i++) {
     var el = array[i];
-    if (el || el === 0) {
-      res += handler(el, i, params) || '';
+    if (el == null) {
+      continue;
     }
+    res += _out(handler(el, i, params));
   }
   return res;
 };
@@ -44,7 +45,7 @@ tpl.each = function (obj, handler) {
   var keys = Object.keys(obj);
   for (var i = 0, l = keys.length; i < l; i++) {
     var key = keys[i];
-    res += handler(key, obj[key]);
+    res += _out(handler(key, obj[key]));
   }
   return res;
 };
@@ -82,8 +83,9 @@ class Switch_case {
 
   /**
    * case
-   * @param  {function(): boolean | boolean} condition
-   * @param  {Function} task
+   * @param  {Any | Array<Any> | function(Any): boolean} condition - value, list of candidates or predicate;
+   *   a list is always membership (case(5) === case([5])), so to match an array value itself use a predicate
+   * @param  {function(): Any | Any} task
    * @return {Switch_case}
    */
   case(condition, task) {
@@ -93,7 +95,7 @@ class Switch_case {
 
   /**
    * default
-   * @param  {Function} default_task:
+   * @param  {function(): Any | Any} default_task:
    * @return {Switch_case}
    */
   default(default_task) {
@@ -103,24 +105,20 @@ class Switch_case {
 
   /**
    * get
-   * @return {string}
+   * @return {Any}
    */
   get() {
     for (var i = 0, l = this._list.length; i < l; i++) {
       var els = this._list[i];
-      var condition = els[0];
-      var task = els[1];
-
-      if (condition === this._val || (condition instanceof Array && new Set(condition).has(this._val))) {
-        const result = typeof task === 'function' ? task() : task;
-        return result || '';
+      if (_match(els[0], this._val)) {
+        return _render(els[1]);
       }
     }
-    return (typeof this._default_task === 'function' ? this._default_task() : this._default_task) || '';
+    return _render(this._default_task);
   }
 
   toString() {
-    return this.get();
+    return String(this.get());
   }
 }
 
@@ -129,40 +127,39 @@ class Switch_case {
  * @example
  * tpl.func(() => {
  *   if (true) {
- *     return '/;
+ *     return '/';
  *   } else {
  *     return '/some'
  *   }
  * });
  * @param  {Function} cb
- * @return {String}
+ * @return {Any}
  */
 tpl.func = function (cb) {
-  return cb() || '';
+  return _render(cb);
 };
 
 
-// TODO: convert tpl.if_3 => tpl.if via test
 /**
- * if_3
- * @param  {function(): boolean | boolean} conditon
+ * if
+ * @param  {function(): boolean | boolean} condition
  * @param  {function(): string | string} if_cb - cb for if
- * @return {function(): string}
+ * @return {object} renderable object with toString()
 */
-tpl.if = function(conditon, if_cb) {
+tpl.if = function(condition, if_cb) {
   var else_cb;
   var list_else_if = [];
   // TODO: rewrite to Class
   var obj = {
 
     /**
-     * else_if- optional method
-     * @param  {function():boolean}   conditon
+     * else_if - optional method
+     * @param  {function():boolean}   condition
      * @param  {function(): string | string} cb
      * @return {obj}
      */
-    else_if(conditon, cb) {
-      list_else_if.push({ conditon, cb });
+    else_if(condition, cb) {
+      list_else_if.push({ condition, cb });
       return obj;
     },
 
@@ -176,55 +173,65 @@ tpl.if = function(conditon, if_cb) {
       return obj;
     },
     toString() {
-      conditon = (typeof conditon === 'function') ? conditon() : conditon;
-      if (Boolean(conditon)) {
-        if (typeof if_cb === 'function') {
-          return if_cb();
-        } else {
-          return (if_cb || '');
-        }
-      } else {
-        var else_if_cb = _search_in_else_if(list_else_if);
-        if (typeof else_if_cb === 'function') {
-          return else_if_cb();
-        } else if (typeof else_if_cb === 'string') {
-          return else_if_cb || '';
-        }
-
-        if (typeof else_cb === 'function') {
-          return else_cb();
-        } else {
-          return (else_cb || '');
-        }
-
+      var cond = (typeof condition === 'function') ? condition() : condition;
+      if (Boolean(cond)) {
+        return String(_render(if_cb));
       }
+      for (var i = 0, l = list_else_if.length; i < l; i++) {
+        var el = list_else_if[i];
+        var else_if_cond = (typeof el.condition === 'function') ? el.condition() : el.condition;
+        if (Boolean(else_if_cond)) {
+          return String(_render(el.cb));
+        }
+      }
+      return String(_render(else_cb));
     },
   };
 
+  obj.elseIf = obj.else_if;
   return obj;
 };
 
 
 /**
- * _search_in_else_if
- * @param  {Array<{ conditon: function():boolean, cb: function():string | string }>} list_else_if
- * @return {boolean}
+ * _out: normalize result of handler, keep falsy values like 0 or false
+ * @param  {Any} val
+ * @return {Any}
  */
-function _search_in_else_if(list_else_if) {
-  if (!list_else_if.length) {
-    return false;
-  }
-  for (var i = 0, l = list_else_if.length; i < l; i++) {
-    var el = list_else_if[i];
-    var conditon = (typeof el.conditon === 'function') ? el.conditon() : el.conditon;
-    if (Boolean(conditon)) {
-      return el.cb;
-    }
-  }
-  return false;
+function _out(val) {
+  return (val === undefined || val === null) ? '' : val;
 }
 
 
+/**
+ * _render: call cb if it is function, then normalize result
+ * @param  {function(): Any | Any} cb
+ * @return {Any}
+ */
+function _render(cb) {
+  return _out(typeof cb === 'function' ? cb() : cb);
+}
+
+
+/**
+ * _match: switch .case condition: value, list of values or predicate
+ * @param  {Any | Array<Any> | function(Any): boolean} condition
+ * @param  {Any} val
+ * @return {boolean}
+ */
+function _match(condition, val) {
+  if (typeof condition === 'function') {
+    return Boolean(condition(val));
+  }
+  return new Set(Array.isArray(condition) ? condition : [ condition ]).has(val);
+}
+
+
+/**
+ * tpl.class: join active css classes into class attribute
+ * @param  {Object} obj - map of class name => condition
+ * @return {String}
+ */
 tpl.class = function (obj) {
   var res = [];
 
@@ -238,9 +245,6 @@ tpl.class = function (obj) {
 
   if (!res.length) {
     return '';
-  } else if (res.length === 1) {
-    return 'class=' + res[0];
-  } else {
-    return 'class=' + '"' + res.join(' ') + '"';
   }
+  return 'class="' + res.join(' ').replace(/&/g, '\x26amp;').replace(/"/g, '\x26quot;') + '"';
 };

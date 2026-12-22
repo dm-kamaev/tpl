@@ -1,1 +1,4 @@
 node_modules
+*.info
+coverage/lcov-report
+coverage/coverage-summary.json

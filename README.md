@@ -1,4 +1,7 @@
 # Tpl
+
+[![npm version](https://img.shields.io/npm/v/@ignis-web/tpl.svg)](https://www.npmjs.com/package/@ignis-web/tpl) [![Build](https://github.com/dm-kamaev/tpl/actions/workflows/github-actions.yml/badge.svg)](https://github.com/dm-kamaev/tpl/actions) ![Coverage](https://github.com/dm-kamaev/tpl/blob/master/coverage/badge-statements.svg) [![Context7](https://img.shields.io/badge/Docs-Context7-0b2540)](https://context7.com/dm-kamaev/tpl)
+
 This library for convenient templating html and other text content in runtime without special bundlers (as Webpack and etc) or special template engine (as Pug, Handlebars and etc), only javascript.
 It allows to use condition operators `if/else if/else` and `switch/case/default`. The library allows you to collect html code in functional style with methods: `forEach`, `each` (forEach for object).
 
@@ -138,7 +141,7 @@ console.log(html); // => <div><span>Total 12</span></div>
 ```
 
 ### forEach
-For rendering array:
+For rendering array. `null` and `undefined` elements are skipped (they mean "absent"); all other values, including `false`, `0` and `NaN`, are passed to the handler:
 ```js
 const scores = [12, 100, 24];
 const html = `
