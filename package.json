@@ -3,6 +3,7 @@
   "version": "2.0.0",
   "description": "Dependency-free JavaScript template helpers for building html strings in runtime, without bundlers (as Webpack and etc) or template engines (as Pug, Handlebars and etc). Provides if/else_if/else and switch/case/default conditionals (static values or callbacks), forEach/each for arrays and objects, tpl.func for inline logic and class() for conditional css class attributes. Works in Node.js and browsers, no build step required",
   "main": "tpl.js",
+  "types": "tpl.d.ts",
   "scripts": {
     "test": "npx jest"
   },
@@ -48,7 +49,8 @@
   "license": "ISC",
   "devDependencies": {
     "jest": "30.5.2",
-    "jest-coverage-badges": "1.1.2"
+    "jest-coverage-badges": "1.1.2",
+    "typescript": "5.9.3"
   },
   "repository": {
     "type": "git",

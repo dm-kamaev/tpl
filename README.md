@@ -9,6 +9,7 @@ It allows to use condition operators `if/else if/else` and `switch/case/default`
 ```sh
 npm i @ignis-web/tpl -S
 ```
+TypeScript typings are bundled (`tpl.d.ts`), no `@types` package needed.
 
 List methods:
   * **if/else/else if**

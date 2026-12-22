@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@ignis-web/tpl": ["./tpl.d.ts"]
+    }
+  },
+  "include": ["tpl.d.ts", "type-tests"]
+}
