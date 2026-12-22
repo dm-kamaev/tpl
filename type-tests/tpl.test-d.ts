@@ -3,7 +3,7 @@
 // cases. An unused `@ts-expect-error` is itself an error (TS2578), so stale negatives
 // fail the build. Run: make test_types
 
-import tpl, { forEach, each, func } from '@ignis-web/tpl';
+import tpl from '@ignis-web/tpl';
 
 type Equal<A, B> =
   (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
@@ -11,23 +11,22 @@ type Expect<T extends true> = T;
 
 function positive(): void {
   // ===== forEach =====
-  const html = forEach([12, 100, 24], (el, i) => `<p>${i}: ${el}</p>`);
+  const html = tpl.forEach([12, 100, 24], (el, i) => `<p>${i}: ${el}</p>`);
   type _forEach = Expect<Equal<typeof html, string>>;
-  forEach([12, null, undefined], (el) => {
+  tpl.forEach([12, null, undefined], (el) => {
     type _forEachEl = Expect<Equal<typeof el, number>>;
     return el;
   });
-  forEach(['a'], (el, i, params) => {
+  tpl.forEach(['a'], (el, i, params) => {
     type _forEachIndex = Expect<Equal<typeof i, number>>;
     type _forEachParams = Expect<Equal<typeof params, any>>;
     return params + el + i;
   }, { suffix: '!' });
   type _foreachAlias = Expect<Equal<typeof tpl.foreach, typeof tpl.forEach>>;
-  type _namedForEach = Expect<Equal<typeof forEach, typeof tpl.forEach>>;
 
   // ===== each =====
   const scores = { 'Player 1': 12, 'Player 2': 100 };
-  const each_html = each(scores, (name, score) => {
+  const each_html = tpl.each(scores, (name, score) => {
     type _eachKey = Expect<Equal<typeof name, string>>;
     type _eachValue = Expect<Equal<typeof score, number>>;
     return `${name}: ${score}`;
@@ -64,9 +63,9 @@ function positive(): void {
   type _elseIfAlias = Expect<Equal<typeof block.elseIf, typeof block.else_if>>;
 
   // ===== func =====
-  const n = func(() => 42);
+  const n = tpl.func(() => 42);
   type _func = Expect<Equal<typeof n, number>>;
-  const s = func(() => 'inline');
+  const s = tpl.func(() => 'inline');
   type _funcStr = Expect<Equal<typeof s, string>>;
 
   // ===== class =====
@@ -85,17 +84,17 @@ function positive(): void {
 function negative(): void {
   // ===== forEach =====
   // @ts-expect-error data must be an array
-  forEach('abc', (el) => el);
+  tpl.forEach('abc', (el) => el);
   // @ts-expect-error handler is required
-  forEach([1]);
+  tpl.forEach([1]);
   // @ts-expect-error forEach renders a string, not a number
-  const n1: number = forEach([1], (el) => el);
+  const n1: number = tpl.forEach([1], (el) => el);
 
   // ===== each =====
   // @ts-expect-error data must be an object
-  each('abc', (key, value) => `${key}${value}`);
+  tpl.each('abc', (key, value) => `${key}${value}`);
   // @ts-expect-error each renders a string, not a number
-  const n2: number = each({ a: 1 }, (key, value) => `${key}${value}`);
+  const n2: number = tpl.each({ a: 1 }, (key, value) => `${key}${value}`);
 
   // ===== switch =====
   // @ts-expect-error case condition must match the switched value type
@@ -115,9 +114,9 @@ function negative(): void {
 
   // ===== func =====
   // @ts-expect-error cb must be a function
-  func(42);
+  tpl.func(42);
   // @ts-expect-error func returns the callback result type, not string
-  const s2: string = func(() => 42);
+  const s2: string = tpl.func(() => 42);
 
   // ===== class =====
   // @ts-expect-error argument must be an object of class => condition

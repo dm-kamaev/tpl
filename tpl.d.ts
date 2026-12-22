@@ -35,7 +35,7 @@ declare function each<Value>(
 
 declare function switch_<T>(val: T): SwitchCase<Widened<T>>;
 
-declare function func<T>(cb: () => T): T;
+declare function func<T>(cb: () => T): T extends null | undefined ? '' : T;
 
 declare function if_(condition: boolean | (() => boolean), if_cb: unknown): IfBlock;
 

@@ -27,13 +27,15 @@ const html = `
   <div>
     ${tpl
       .if(score < 0, () => `<span>Negative: ${score}</span>`)
-      .else_if(score > 0 && score < 100, () => `<span>From 0 to 100: ${score}</span>`)
+      .elseIf(score > 0 && score < 100, () => `<span>From 0 to 100: ${score}</span>`)
       .else(() => `<span>Default: ${score}</span>`)
     }
   </div>
   `;
 console.log(html); // => <div><span>From 0 to 100: 12</span></div>
 ```
+
+`else_if` also has an alias `elseIf` (the same method).
 
 You can use only `if` or `if/else` as in usual javascript code.
 Example `if`:
@@ -55,7 +57,7 @@ let html = `
     ${
       tpl
       .if(score < 0, () => `<span>Negative: ${score}</span>`)
-      .else_if(score > 0 && score < 100, () => `<span>From 0 to 100: ${score}</span>`)
+      .elseIf(score > 0 && score < 100, () => `<span>From 0 to 100: ${score}</span>`)
     }
   </div>
   `;
@@ -85,7 +87,7 @@ const html = `
   <div>
     ${tpl
       .if(score < 0, `<span>Negative: ${score}</span>`)
-      .else_if(score > 0 && score < 100, `<span>From 0 to 100: ${score}</span>`)
+      .elseIf(score > 0 && score < 100, `<span>From 0 to 100: ${score}</span>`)
       .else(`<span>Default: ${score}</span>`)
     }
   </div>
@@ -187,8 +189,7 @@ const html =
   `<div>
     <p ${tpl.class({ 'login-in': is_auth, 'login-out': !is_auth })}></p>
   </div>`;
-);
-console.log(html); // <div><p class="login-in"></p><div/>
+console.log(html); // <div><p class="login-in"></p></div>
 ```
 
 
